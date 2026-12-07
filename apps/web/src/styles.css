@@ -739,6 +739,13 @@ h3 {
   gap: 6px;
   margin-bottom: 6px;
 }
+.level-name-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 
 /* Diagram */
 .chart {

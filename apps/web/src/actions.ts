@@ -340,6 +340,23 @@ export async function setDefaultRest(exerciseId: string, sec: number): Promise<v
   await db.exercises.update(exerciseId, { defaultRestSec: Math.max(0, sec) });
 }
 
+/** Lagrer nivånavn på øvelsen, også når de endres midt i en økt. */
+export async function setLevelDescriptions(exerciseId: string, descriptions: Record<string, string>): Promise<void> {
+  await db.transaction('rw', db.exercises, async () => {
+    const exercise = await db.exercises.get(exerciseId);
+    if (!exercise || exercise.type !== 'level') throw new Error('Øvelsen finnes ikke lenger.');
+    const levels = (exercise.levels ?? []).map((level) => {
+      if (!(level.id in descriptions)) return level;
+      const description = descriptions[level.id]?.trim();
+      const next = { ...level };
+      if (description) next.description = description;
+      else delete next.description;
+      return next;
+    });
+    await db.exercises.put({ ...exercise, levels });
+  });
+}
+
 export async function setExerciseNotes(exerciseId: string, notes: string): Promise<void> {
   const ex = await db.exercises.get(exerciseId);
   if (!ex) return;

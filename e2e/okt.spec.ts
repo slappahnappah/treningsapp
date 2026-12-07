@@ -45,6 +45,21 @@ test('rutine A starter med øvelser, og økta overlever at siden lastes på nytt
   expect(await exerciseOrder(page)).toEqual(before);
 });
 
+test('nivånavn endret under økta lagres på øvelsen', async ({ page }) => {
+  await startEmptyWorkout(page);
+  await addExercise(page, 'Front lever (hold)');
+  await card(page, 'Front lever (hold)').getByRole('button', { name: 'Navngi nivåer' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Navngi nivåer · Front lever (hold)' });
+  await sheet.getByRole('textbox', { name: 'Navn på P1' }).fill('Tuck med strikk');
+  await sheet.getByRole('button', { name: 'Lagre nivånavn' }).click();
+  await expect(card(page, 'Front lever (hold)').getByRole('option', { name: 'P1 Tuck med strikk' })).toHaveCount(1);
+
+  await page.reload();
+  await expect(card(page, 'Front lever (hold)').getByRole('option', { name: 'P1 Tuck med strikk' })).toHaveCount(1);
+  await card(page, 'Front lever (hold)').getByRole('button', { name: 'Navngi nivåer' }).click();
+  await expect(page.getByRole('textbox', { name: 'Navn på P1' })).toHaveValue('Tuck med strikk');
+});
+
 test('endre rekkefølgen på øvelsene med pilene', async ({ page }) => {
   await startEmptyWorkout(page);
   await addExercise(page, 'Knebøy (stang)');
