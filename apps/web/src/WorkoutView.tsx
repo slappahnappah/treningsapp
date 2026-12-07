@@ -26,6 +26,7 @@ import {
   removeSet,
   reorderExercises,
   setDefaultRest,
+  setLevelDescriptions,
   setExerciseNotes,
   setDeload,
   setExerciseComment,
@@ -249,6 +250,7 @@ function ExerciseCard({ workout, we, exercise, workouts, live, onReorder }: Card
   const [menu, setMenu] = useState(false);
   const [plates, setPlates] = useState(false);
   const [detail, setDetail] = useState(false);
+  const [namingLevels, setNamingLevels] = useState(false);
   const prev = useMemo(
     () => findPreviousSets(workouts, exercise.id, workout.id),
     [workouts, exercise.id, workout.id],
@@ -319,6 +321,11 @@ function ExerciseCard({ workout, we, exercise, workouts, live, onReorder }: Card
       <button className="btn btn-wide btn-quiet" onClick={() => void addSet(workout.id, we.id, exercise)}>
         + Sett
       </button>
+      {exercise.type === 'level' && (
+        <button className="btn btn-wide btn-quiet" onClick={() => setNamingLevels(true)}>
+          ✎ Navngi nivåer
+        </button>
+      )}
       <textarea
         className="text note we-note"
         rows={1}
@@ -506,6 +513,7 @@ function ExerciseCard({ workout, we, exercise, workouts, live, onReorder }: Card
         </Sheet>
       )}
       {detail && <ExerciseDetail exerciseId={exercise.id} onClose={() => setDetail(false)} />}
+      {namingLevels && <LevelNamesSheet exercise={exercise} onClose={() => setNamingLevels(false)} />}
       {plates && (
         <PlateSheet
           workout={workout}
@@ -520,6 +528,50 @@ function ExerciseCard({ workout, we, exercise, workouts, live, onReorder }: Card
         />
       )}
     </section>
+  );
+}
+
+function LevelNamesSheet({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
+  const levels = [...(exercise.levels ?? [])].sort((a, b) => a.order - b.order);
+  const [names, setNames] = useState<Record<string, string>>(() =>
+    Object.fromEntries(levels.map((level) => [level.id, level.description ?? ''])),
+  );
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await setLevelDescriptions(exercise.id, names);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Kunne ikke lagre nivånavnene.');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet title={`Navngi nivåer · ${exercise.name}`} onClose={onClose}>
+      <p className="muted small">Navnene lagres på øvelsen og vises i senere økter.</p>
+      {levels.map((level) => (
+        <label className="level-name-row" key={level.id}>
+          <strong>{levelLabel(level)}</strong>
+          <input
+            className="text"
+            aria-label={`Navn på ${levelLabel(level)}`}
+            placeholder="Valgfritt navn"
+            value={names[level.id] ?? ''}
+            onChange={(event) => setNames((current) => ({ ...current, [level.id]: event.target.value }))}
+          />
+        </label>
+      ))}
+      {error && <p role="alert" className="muted">{error}</p>}
+      <button className="btn btn-primary btn-wide" disabled={saving} onClick={() => void save()}>
+        {saving ? 'Lagrer …' : 'Lagre nivånavn'}
+      </button>
+      <button className="btn btn-wide" disabled={saving} onClick={onClose}>Avbryt</button>
+    </Sheet>
   );
 }
 
